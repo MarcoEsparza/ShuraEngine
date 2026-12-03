@@ -23,7 +23,7 @@
 #include "shSphere.h"
 #include "shCapsule.h"
 #include "shTime.h"
-
+#include "shSpringObject.h"
 
 // Temporary include for sorting
 using std::sort;
@@ -31,11 +31,14 @@ using std::get;
 
 namespace shEngineSDK {
 //void
-//PhysicsManager::setRigidbodies(const Vector<Rigidbody*>& rigidbodies)
+//PhysicsManager::addToRigidbodyList(Rigidbody* pRigidbody)
 //{
-//  //m_rigidbodies.clear();
-//  m_rigidbodies = rigidbodies;
+//  if (!pRigidbody) {
+//    return;
+//  }
+//  m_rigidbodies.push_back(pRigidbody);
 //}
+
 void
 PhysicsManager::onUpdate(Vector<Rigidbody*>& rigidbodies)
 {
@@ -53,6 +56,45 @@ PhysicsManager::onUpdate(Vector<Rigidbody*>& rigidbodies)
   
   for (auto& rb : rigidbodies) {
     verletAngularIntegration(*rb, Quaternion::IDENTITY);
+  }
+}
+
+void
+PhysicsManager::stepLinear(const Vector<Rigidbody*>& rigidbodies,
+                           const Vector<SpringObject*>& springs,
+                           float deltaTime)
+{
+  if (!(deltaTime > 0.0f)) {
+    return;
+  }
+
+  for (const SpringObject* pSpring : springs) {
+    if (pSpring) {
+      pSpring->applyForces();
+    }
+  }
+
+  for (Rigidbody* pRigidbody : rigidbodies) {
+    if (!pRigidbody) {
+      continue;
+    }
+
+    const Vector3 force = pRigidbody->consumeForce();
+    if (pRigidbody->m_invMass <= 0.0f) {
+      continue;
+    }
+
+    const Vector3 gravity(0.0f,
+                          -PlatformPhysics::GRAVITY * pRigidbody->m_gravityScale,
+                          0.0f);
+    const Vector3 acceleration = gravity + pRigidbody->m_accel +
+                                 force * pRigidbody->m_invMass;
+
+    pRigidbody->m_linearVelocity += acceleration * deltaTime;
+    pRigidbody->m_linearVelocity = pRigidbody->m_linearVelocity *
+                                   Math::pow(pRigidbody->m_dragCoefficient, deltaTime);
+    pRigidbody->m_prevPosition = pRigidbody->m_position;
+    pRigidbody->m_position += pRigidbody->m_linearVelocity * deltaTime;
   }
 }
 
@@ -353,7 +395,8 @@ PhysicsManager::eulerLinearIntegration(Rigidbody& rbdy, const float speed)
 
   rbdy.m_linearVelocity += rbdy.m_accel * speed * deltaTime;
   rbdy.m_linearVelocity += gravityForce; // Apply gravity force
-  rbdy.m_linearVelocity = rbdy.m_linearVelocity * Math::pow(rbdy.m_dragCoefficent, deltaTime);
+  rbdy.m_linearVelocity = rbdy.m_linearVelocity *
+                          Math::pow(rbdy.m_dragCoefficient, deltaTime);
 
   rbdy.m_position += rbdy.m_linearVelocity * deltaTime; // Update position
 }
@@ -388,7 +431,7 @@ PhysicsManager::verletLinearIntegration(Rigidbody& rbdy, const float speed)
                        0.0f);
 
   rbdy.m_linearVelocity = (rbdy.m_position - rbdy.m_prevPosition) *
-                          speed * deltaTime * rbdy.m_dragCoefficent;
+                          speed * deltaTime * rbdy.m_dragCoefficient;
   rbdy.m_prevPosition = rbdy.m_position; // Store previous position
   rbdy.m_accel += gravityForce; // Apply gravity force
   rbdy.m_position += rbdy.m_linearVelocity * rbdy.m_accel; // Update position

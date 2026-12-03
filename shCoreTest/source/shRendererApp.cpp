@@ -41,7 +41,6 @@
 
 #include <shGameObject.h>
 #include <shGizmos.h>
-#include <shMaterial.h>
 #include <shImageResource.h>
 #include <shMeshResource.h>
 #include <shSkeletonResource.h>
@@ -115,6 +114,9 @@ RendererApp::onCreate()
   }*/
 
   //loadMods();
+
+  springPhysicsTest();
+  inintIKPhysicsTest();
 }
 
 void
@@ -123,6 +125,7 @@ RendererApp::onUpdate()
   //AudioManager& audioMan = AudioManager::instance();
   Time& time = g_time();
   //SceneGraph& scene = g_sceneGraph();
+  //PhysicsManager& physicsMan = g_physicsMan();
 
   m_fpsTimer += time.getFrameDeltaTime();
 
@@ -188,6 +191,28 @@ RendererApp::onUpdate()
   m_hdelta = 0.0f;
   m_lastMousePos = m_currentMousePos;
 
+  /*Vector<Rigidbody*> rigidbodies;
+  for (auto pGameObject : scene.getGameObjectList()) {
+    for (auto pComponent : pGameObject->m_componentList) {
+      if (pComponent->getType() == COMPONENT_TYPE::kRigidbody) {
+        auto pRigidbodyComp = cast::re_ptr<RigidbodyComponent>(pComponent);
+        rigidbodies.push_back(&pRigidbodyComp->m_rigidbody);
+      }
+    }
+  }
+
+  physicsMan.onUpdate(rigidbodies);
+
+  for (auto pGameObject : scene.getGameObjectList()) {
+    for (auto pComponent : pGameObject->m_componentList) {
+      if (pComponent->getType() == COMPONENT_TYPE::kRigidbody) {
+        auto pRigidbodyComp = cast::re_ptr<RigidbodyComponent>(pComponent);
+        pGameObject->move(pRigidbodyComp->m_rigidbody.m_position);
+        pGameObject->setRotation(pRigidbodyComp->m_rigidbody.m_rotation);
+      }
+    }
+  }*/
+
   /*if(m_gui.m_bPlay != m_bPlayScene) {
     m_bPlayScene = m_gui.m_bPlay;
 
@@ -203,6 +228,10 @@ RendererApp::onUpdate()
     loadMods();
     m_gui.m_bReloadMods = false;
   }*/
+
+  m_bPlayScene = m_gui.m_bPlay;
+
+  updateIKPhysiscsTest();
 }
 
 void
@@ -213,6 +242,9 @@ RendererApp::onFixedUpdate()
 
   if (m_bPlayScene) {
     Vector<Rigidbody*> rigidbodies;
+    Vector<SpringObject*> springs{
+      m_pSpringObj.get()
+    };
     for (auto& gameObject : scene.getGameObjectList()) {
       for (auto& component : gameObject->m_componentList) {
         if (component->getType() == COMPONENT_TYPE::kRigidbody) {
@@ -222,12 +254,15 @@ RendererApp::onFixedUpdate()
       }
     }
     physicsMan.onUpdate(rigidbodies);
+    physicsMan.stepLinear(rigidbodies, springs, Time::FIXED_DELTA_TIME);
 
     for (auto& gameObject : scene.getGameObjectList()) {
       for (auto& component : gameObject->m_componentList) {
         if (component->getType() == COMPONENT_TYPE::kRigidbody) {
           auto rb = cast::re_ptr<RigidbodyComponent>(component);
-          gameObject->move(rb->m_rigidbody.m_position);
+          //gameObject->move(rb->m_rigidbody.m_position);
+          //gameObject->setRotation(rb->m_rigidbody.m_rotation);
+          gameObject->setPosition(rb->m_rigidbody.m_position);
           gameObject->setRotation(rb->m_rigidbody.m_rotation);
         }
       }
@@ -568,5 +603,178 @@ RendererApp::registerCodecs()
 
     dllMan.loadDynLibrary(filename.string());
   }
+}
+
+void
+RendererApp::springPhysicsTest()
+{
+  SceneGraph& scene = g_sceneGraph();
+  ResourceManager& resourceMan = g_resourceMan();
+
+  SPtr<GameObject> pAnchor = sh_makeShared<GameObject>();
+  pAnchor->m_name = "Anchor";
+  SPtr<RigidbodyComponent> pAnchorRbComp = sh_makeShared<RigidbodyComponent>();
+  pAnchor->addComponent(pAnchorRbComp);
+
+  pAnchor->setPosition(Vector3(0.0f, 3.0f, 0.0f));
+  pAnchorRbComp->m_rigidbody.m_position = pAnchor->getPosition();
+  pAnchorRbComp->m_rigidbody.m_invMass = 0.0f;
+  pAnchorRbComp->m_rigidbody.m_gravityScale = 0.0f;
+
+  SPtr<GameObject> pSpringBall = sh_makeShared<GameObject>();
+  pSpringBall->m_name = "SpringBall";
+  SPtr<RigidbodyComponent> pSpringBallRbComp = sh_makeShared<RigidbodyComponent>();
+  pSpringBall->addComponent(pSpringBallRbComp);
+
+  pSpringBall->setPosition(Vector3(0.0f, 1.6f, 0.0f));
+  pSpringBallRbComp->m_rigidbody.m_position = pSpringBall->getPosition();
+  pSpringBallRbComp->m_rigidbody.m_mass = 1.0f;
+  pSpringBallRbComp->m_rigidbody.m_invMass = 1.0f;
+
+  SPtr<StaticMeshComponent> pAnchorMeshComp = sh_makeShared<StaticMeshComponent>();
+  SPtr<StaticMeshComponent> pSpringMeshComp = sh_makeShared<StaticMeshComponent>();
+  SPtr<StaticMeshResource> pCubeMesh = cast::re_ptr<StaticMeshResource>(
+    resourceMan.getResource("cube.fbx")
+  );
+  pAnchorMeshComp->setMeshData(pCubeMesh);
+  pSpringMeshComp->setMeshData(pCubeMesh);
+  pAnchor->addComponent(pAnchorMeshComp);
+  pSpringBall->addComponent(pSpringMeshComp);
+
+  pAnchor->setScale(Vector3(0.5f, 0.5f, 0.5f));
+  pSpringBall->setScale(Vector3(0.3f, 0.3f, 0.3f));
+
+  scene.addObject(pAnchor);
+  scene.addObject(pSpringBall);
+
+  m_pSpringObj = sh_makeUnique<SpringObject>(&pAnchorRbComp->m_rigidbody,
+                                             &pSpringBallRbComp->m_rigidbody,
+                                             1.0f, 30.0f, 3.0f);
+}
+
+void
+RendererApp::inintIKPhysicsTest()
+{
+  SceneGraph& scene = g_sceneGraph();
+  ResourceManager& resourceMan = g_resourceMan();
+
+  m_pIKChain = sh_makeUnique<IKChain>();
+
+  IKChain::Points points{};
+  points[0].position = Vector3(0.0f, 0.0f, 0.0f);
+  points[1].position = Vector3(1.0f, 0.0f, 0.0f);
+  points[2].position = Vector3(1.0f, 1.0f, 0.0f);
+
+  const bool bArmReady = m_pIKChain->initialize(points);
+
+  SPtr<StaticMeshResource> pCubeMesh = cast::re_ptr<StaticMeshResource>(
+    resourceMan.getResource("cube.fbx")
+  );
+
+  SPtr<GameObject> pShoulder = sh_makeShared<GameObject>();
+  SPtr<StaticMeshComponent> pShoulderMeshComp = sh_makeShared<StaticMeshComponent>();
+  pShoulderMeshComp->setMeshData(pCubeMesh);
+  pShoulder->addComponent(pShoulderMeshComp);
+  pShoulder->m_name = "Shoulder";
+  pShoulder->setPosition(points[0].position);
+  pShoulder->setScale(Vector3(0.2f, 0.2f, 0.2f));
+  scene.addObject(pShoulder);
+
+  SPtr<GameObject> pElbow = sh_makeShared<GameObject>();
+  SPtr<StaticMeshComponent> pElbowMeshComp = sh_makeShared<StaticMeshComponent>();
+  pElbowMeshComp->setMeshData(pCubeMesh);
+  pElbow->addComponent(pElbowMeshComp);
+  pElbow->m_name = "Elbow";
+  pElbow->setPosition(points[1].position);
+  pElbow->setScale(Vector3(0.2f, 0.2f, 0.2f));
+  scene.addObject(pElbow);
+
+  SPtr<GameObject> pWrist = sh_makeShared<GameObject>();
+  SPtr<StaticMeshComponent> pWristMeshComp = sh_makeShared<StaticMeshComponent>();
+  pWristMeshComp->setMeshData(pCubeMesh);
+  pWrist->addComponent(pWristMeshComp);
+  pWrist->m_name = "Wrist";
+  pWrist->setPosition(points[2].position);
+  pWrist->setScale(Vector3(0.2f, 0.2f, 0.2f));
+  scene.addObject(pWrist);
+
+  SPtr<GameObject> pTarget = sh_makeShared<GameObject>();
+  SPtr<StaticMeshComponent> pTargetMeshComp = sh_makeShared<StaticMeshComponent>();
+  pTargetMeshComp->setMeshData(pCubeMesh);
+  pTarget->addComponent(pTargetMeshComp);
+  pTarget->m_name = "IKTarget";
+  pTarget->setPosition(Vector3(1.0f, 2.0f, 0.0f));
+  pTarget->setScale(Vector3(0.2f, 0.2f, 0.2f));
+  scene.addObject(pTarget);
+}
+
+void
+RendererApp::updateIKPhysiscsTest()
+{
+  /*SceneGraph& scene = g_sceneGraph();
+
+  SPtr<GameObject> pShoulder = scene.getGameObjectByName("Shoulder");
+  SPtr<GameObject> pElbow = scene.getGameObjectByName("Elbow");
+  SPtr<GameObject> pWrist = scene.getGameObjectByName("Wrist");
+  const IKPoint& pShoulderPoint = m_pIKChain->getPoints()[0];
+  const IKPoint& pElbowPoint = m_pIKChain->getPoints()[1];
+  const IKPoint& pWristPoint = m_pIKChain->getPoints()[2];
+
+  bool bIKShoulderChanged = pShoulder && pShoulder->getPosition() != pShoulderPoint.position;
+  bool bIKElbowChanged = pElbow && pElbow->getPosition() != pElbowPoint.position;
+  bool bIKWristChanged = pWrist && pWrist->getPosition() != pWristPoint.position;
+  bool bIKChanged = bIKShoulderChanged || bIKElbowChanged || bIKWristChanged;
+
+  if (bIKChanged) {
+    Vector3 targetPos = Vector3::ZERO;
+
+    if (bIKShoulderChanged) {
+      targetPos = pShoulder->getPosition();
+    }
+    else if (bIKElbowChanged) {
+      targetPos = pElbow->getPosition();
+    }
+    else if (bIKWristChanged) {
+      targetPos = pWrist->getPosition();
+    }
+
+    const bool bIKSolved = m_pIKChain->solveFABRIK(targetPos);
+    const bool bIKSolved = m_pIKChain->solveCCD(targetPos);
+
+    if (bIKSolved) {
+      pShoulder->setPosition(m_pIKChain->getPoints()[0].position);
+      pElbow->setPosition(m_pIKChain->getPoints()[1].position);
+      pWrist->setPosition(m_pIKChain->getPoints()[2].position);
+    }
+  }*/
+
+  if (!m_pIKChain) {
+    return;
+  }
+
+  SceneGraph& scene = g_sceneGraph();
+  SPtr<GameObject> pTarget = scene.getGameObjectByName("IKTarget");
+  SPtr<GameObject> pShoulder = scene.getGameObjectByName("Shoulder");
+  SPtr<GameObject> pElbow = scene.getGameObjectByName("Elbow");
+  SPtr<GameObject> pWrist = scene.getGameObjectByName("Wrist");
+
+  if (!pTarget || !pShoulder || !pElbow || !pWrist) {
+    return;
+  }
+
+  const Vector3 targetPosition = pTarget->getPosition();
+  //m_pIKChain->solveCCD(targetPosition);
+  m_pIKChain->solveFABRIK(targetPosition);
+
+  const IKChain::Points& points = m_pIKChain->getPoints();
+
+  pShoulder->setPosition(points[0].position);
+  pShoulder->setRotation(points[0].rotation);
+
+  pElbow->setPosition(points[1].position);
+  pElbow->setRotation(points[1].rotation);
+
+  pWrist->setPosition(points[2].position);
+  pWrist->setRotation(points[2].rotation);
 }
 }

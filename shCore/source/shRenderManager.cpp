@@ -784,7 +784,7 @@ RenderManager::renderScene()
   graphMan.csSetShaderResourceView(pPropMap.pTexture, 3);
   graphMan.csSetShaderResourceView(pSpecularMap.pTexture, 4);
   graphMan.csSetShaderResourceView(pVBlurMap.pTexture, 5);
-  graphMan.csSetShaderResourceView(pShadowTemp.pTexture, 6);
+  graphMan.csSetShaderResourceView(pShadowMap.pTexture, 6);
   graphMan.csSetShaderResourceView(pGbufferDepth.pTexture, 7);
   graphMan.csSetShaderResourceView(m_pBRDF, 8);
   graphMan.csSetShaderResourceView(m_pDiffIrr, 9);

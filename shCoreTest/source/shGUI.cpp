@@ -20,6 +20,7 @@
 #include "imgui_impl_shura.h"
 
 //#include <shGraphicsManager.h>
+#include <shPhysicsManager.h>
 #include <shRenderManager.h>
 #include <shShaderManager.h>
 #include <shSceneGraph.h>
@@ -433,6 +434,10 @@ GUI::setDockSpace()
       if (ImGui::MenuItem("Shura Engine ver 0.4.3")) {
       }
       ImGui::EndMenu();
+    }
+
+    if (ImGui::Button("Play Scene")) {
+      m_bPlay = !m_bPlay;
     }
 
     ImGui::EndMenuBar();
@@ -875,12 +880,12 @@ GUI::showGameObjectInspector()
 
     String colliderIcon = iconToStr(FONT_ICONS::kCheckEmpty) + " Collider";
     if (ImGui::MenuItem(colliderIcon.c_str())) {
-
+      addColliderComponentToObject(m_pActiveGameObject);
     }
 
     String rigidbodyIcon = iconToStr(FONT_ICONS::kShield) + " Rigidbody";
     if (ImGui::MenuItem(rigidbodyIcon.c_str())) {
-
+      addRigidbodyComponentToObject(m_pActiveGameObject);
     }
 
     String cameraIcon = iconToStr(FONT_ICONS::kVideoCamera) + " Camera";
@@ -981,10 +986,24 @@ GUI::showTransformComponent()
 
   if (posChanged) {
     m_pActiveGameObject->setPosition(modelPos);
+
+    for (auto& comp : m_pActiveGameObject->m_componentList) {
+      if (comp->getType() == COMPONENT_TYPE::kRigidbody) {
+        auto pRigidbody = cast::re_ptr<RigidbodyComponent>(comp);
+        pRigidbody->m_rigidbody.m_position = modelPos;
+      }
+    }
   }
   if (rotChanged) {
     m_pActiveGameObject->setRotation(Quaternion(m_editorEuler * Math::DEG2RAD));
     m_bEditorEulerDirty = true;
+
+    for (auto& comp : m_pActiveGameObject->m_componentList) {
+      if (comp->getType() == COMPONENT_TYPE::kRigidbody) {
+        auto pRigidbody = cast::re_ptr<RigidbodyComponent>(comp);
+        pRigidbody->m_rigidbody.m_rotation = m_pActiveGameObject->getRotation();
+      }
+    }
   }
   if (scaleChanged) {
     m_pActiveGameObject->setScale(modelScale);
@@ -1651,7 +1670,46 @@ GUI::showRigidbodyComponent(const WPtr<RigidbodyComponent> wpRigidbody)
 
   String headerStr = iconToStr(FONT_ICONS::kShield) + " Rigidbody Component";
   if (ImGui::CollapsingHeader(headerStr.c_str())) {
-    // Rigidbody properties can be added here
+    auto pRigidbodyComponent = wpRigidbody.lock();
+    auto* pRigidbody = &pRigidbodyComponent->m_rigidbody;
+
+    ImGui::Text("Mass:");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(100.0f);
+    ImGui::DragFloat("##Mass", &pRigidbody->m_mass, 0.1f, 0.1f, 100.0f);
+
+    ImGui::Text("Gravity Scale:");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(100.0f);
+    ImGui::DragFloat("##GravityScale", &pRigidbody->m_gravityScale, 0.1f, 0.0f, 10.0f);
+
+    ImGui::Text("Elasticity:");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(100.0f);
+    ImGui::DragFloat("##Elasticity", &pRigidbody->m_elasticity, 0.01f, 0.0f, 1.0f);
+
+    ImGui::Text("Friction:");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(100.0f);
+    ImGui::DragFloat("##Friction", &pRigidbody->m_friction, 0.01f, 0.0f, 1.0f);
+
+    ImGui::Text("Drag Coefficient:");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(100.0f);
+    ImGui::DragFloat("##DragCoefficient", &pRigidbody->m_dragCoefficient, 0.01f, 0.0f, 1.0f);
+
+    ImGui::Text("Collider Type:");
+    int32 colliderType = static_cast<int32>(pRigidbody->m_colliderType);
+    const char* colliderTypeNames[] = {
+      "None", "Sphere", "Capsule", "AABBox", "OBBox", "ConvexMesh"
+    };
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(150.0f);
+    ImGui::Combo("##ColliderTypeCombo",
+                 &colliderType,
+                 colliderTypeNames,
+                 IM_ARRAYSIZE(colliderTypeNames));
+    pRigidbody->m_colliderType = static_cast<COLLIDER_TYPE::E>(colliderType);
   }
 }
 
@@ -1684,6 +1742,51 @@ GUI::addStaticMeshComponentToObject(SPtr<GameObject>& pObj)
   if (!bHasSMesh) {
     SPtr<StaticMeshComponent> pSMeshComp = sh_makeShared<StaticMeshComponent>();
     pObj->addComponent(pSMeshComp);
+  }
+}
+
+void
+GUI::addRigidbodyComponentToObject(SPtr<GameObject>& pObj)
+{
+  if (!pObj) {
+    return;
+  }
+  bool bHasRigidbody = false;
+  for (auto& pComp : pObj->m_componentList) {
+    if (pComp->getType() == COMPONENT_TYPE::kRigidbody) {
+      bHasRigidbody = true;
+      break;
+    }
+  }
+  if (!bHasRigidbody) {
+    SPtr<RigidbodyComponent> pRigidbodyComp = sh_makeShared<RigidbodyComponent>();
+    pObj->addComponent(pRigidbodyComp);
+
+    pRigidbodyComp->m_rigidbody.m_position = pObj->getPosition();
+    pRigidbodyComp->m_rigidbody.m_rotation = pObj->getRotation();
+    pRigidbodyComp->m_rigidbody.m_gravityScale = 0.0f;
+    pRigidbodyComp->m_rigidbody.m_mass = 1.0f;
+    pRigidbodyComp->m_rigidbody.m_accel = Vector3(0.1f, 0.0f, 0.0f);
+    pRigidbodyComp->m_owner = pObj;
+  }
+}
+
+void
+GUI::addColliderComponentToObject(SPtr<GameObject>& pObj)
+{
+  if (!pObj) {
+    return;
+  }
+  bool bHasCollider = false;
+  for (auto& pComp : pObj->m_componentList) {
+    if (pComp->getType() == COMPONENT_TYPE::kCollider) {
+      bHasCollider = true;
+      break;
+    }
+  }
+  if (!bHasCollider) {
+    SPtr<ColliderComponent> pColliderComp = sh_makeShared<ColliderComponent>();
+    pObj->addComponent(pColliderComp);
   }
 }
 

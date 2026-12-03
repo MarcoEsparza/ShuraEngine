@@ -327,8 +327,8 @@ DX11GraphicsManager::initManager(const WPtr<Screen> pScreen,
 
   //Setup the viewport
   Viewport viewPort;
-  viewPort.width = static_cast<float>(scDesc.BufferDesc.Width);
-  viewPort.height = static_cast<float>(scDesc.BufferDesc.Height);
+  viewPort.width = cast::st<float>(scDesc.BufferDesc.Width);
+  viewPort.height = cast::st<float>(scDesc.BufferDesc.Height);
   viewPort.minDepth = 0.0f;
   viewPort.maxDepth = 1.0f;
   viewPort.topLeftX = 0.0f;
@@ -341,15 +341,15 @@ DX11GraphicsManager::initManager(const WPtr<Screen> pScreen,
 #if defined(SH_DEBUG_MODE)
   String DeviceName = "Main Device";
   m_pDevice->SetPrivateData(WKPDID_D3DDebugObjectName,
-                            static_cast<uint32>(DeviceName.size()),
+                            cast::st<uint32>(DeviceName.size()),
                             DeviceName.c_str());
   String DeviceCtxName = "Main Device Ctx";
   m_pDeviceContext->SetPrivateData(WKPDID_D3DDebugObjectName,
-                                   static_cast<uint32>(DeviceCtxName.size()),
+                                   cast::st<uint32>(DeviceCtxName.size()),
                                    DeviceCtxName.c_str());
   String SwapChainName = "My SwapChain";
   m_pSwapChain->SetPrivateData(WKPDID_D3DDebugObjectName,
-                               static_cast<uint32>(SwapChainName.size()),
+                               cast::st<uint32>(SwapChainName.size()),
                                SwapChainName.c_str());
   m_pBackbuffer->setDebugName("My BackBuffer");
 #endif

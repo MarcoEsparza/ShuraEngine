@@ -95,6 +95,9 @@ class SH_CORE_EXPORT SceneGraph : public Module<SceneGraph>
   Vector<SPtr<GameObject>>&
   getGameObjectList();
 
+  SPtr<GameObject>
+  getGameObjectByName(const String& name);
+
   const Vector<SPtr<StaticMeshComponent>>
   getStaticMeshComponentInScene() const;
 

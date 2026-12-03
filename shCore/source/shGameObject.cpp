@@ -116,7 +116,6 @@ GameObject::setScale(const Vector3& scale)
 void
 GameObject::move(const Vector3& position)
 {
-  //transform.getTransformMatrix() *= TranslationMatrix(position);
   m_transform.setPosition(m_transform.getPosition() + position);
 
   for (auto& child : m_childList) {

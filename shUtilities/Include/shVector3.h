@@ -363,6 +363,20 @@ class SH_UTILITY_EXPORT Vector3
   FORCEINLINE bool
   operator==(const Vector3& other);
 
+  /**
+  *  @brief Operator to multiply a float with a Vector3.
+  *
+  *  @param float lf: The float to multiply.
+  *  @param const Vector3& rd: The Vector3 to multiply.
+  *
+  *  @return Vector3: The result of the multiplication.
+  */
+  FORCEINLINE friend Vector3
+  operator*(float lf, const Vector3& rd)
+  {
+    return Vector3(lf * rd.x, lf * rd.y, lf * rd.z);
+  }
+
   /***************************************************************************/
   /*
   *  Variables

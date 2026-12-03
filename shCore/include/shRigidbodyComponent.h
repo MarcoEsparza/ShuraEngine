@@ -22,6 +22,8 @@
 #include <shRigidbody.h>
 
 namespace shEngineSDK {
+class GameObject;
+
 /**
 *  @brief Rigidbody component for the physics system.
 */
@@ -60,5 +62,7 @@ class SH_CORE_EXPORT RigidbodyComponent : public Component
   *  @brief Rigidbody instance for the physics system.
   */
   Rigidbody m_rigidbody;
+
+  WPtr<GameObject> m_owner;
 };
 }

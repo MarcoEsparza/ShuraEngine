@@ -285,6 +285,12 @@ class GUI
   addStaticMeshComponentToObject(SPtr<GameObject>& pObj);
 
   void
+  addRigidbodyComponentToObject(SPtr<GameObject>& pObj);
+
+  void
+  addColliderComponentToObject(SPtr<GameObject>& pObj);
+
+  void
   setProjectResourceViewer();
 
   /*void

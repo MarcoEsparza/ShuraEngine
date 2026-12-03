@@ -1,4 +1,4 @@
-/*************************************************************/
+/*****************************************************************************/
 /*
 *  @file    shPhysicsManager.h
 *  @author  MarcoEsparza <maeafinn14@gmail.com>
@@ -9,14 +9,14 @@
 *
 * @bug      No bug known
 */
-/*************************************************************/
+/*****************************************************************************/
 #pragma once
 
-/*************************************************************/
+/*****************************************************************************/
 /*
 *  Includes
 */
-/*************************************************************/
+/*****************************************************************************/
 #include "shPrerequisitesPhysics.h"
 #include "shModule.h"
 #include "shCollider.h"
@@ -24,11 +24,20 @@
 #include "shCollisionInfo.h"
 
 namespace shEngineSDK {
+/*****************************************************************************/
+/*
+*  Forward declarations
+*/
+/*****************************************************************************/
 class OBBox;
 class Sphere;
 class Capsule;
 class Quaternion;
+class SpringObject;
 
+/**
+ * @brief Convex mesh structure for physics simulation.
+ */
 struct SH_PHYSICS_EXPORT ConvexMesh
 {
   Vector<Vector3> vertices;
@@ -36,19 +45,19 @@ struct SH_PHYSICS_EXPORT ConvexMesh
 };
 
 /**
-*  @brief PhysicsManager class for handling physics simulation.
-*/
+ * @brief PhysicsManager class for handling physics simulation.
+ */
 class SH_PHYSICS_EXPORT PhysicsManager : public Module <PhysicsManager>
 {
  public:
   /**
-  *  @brief Default constructor for the physics manager.
-  */
+   * @brief Default constructor for the physics manager.
+   */
   PhysicsManager() = default;
 
   /**
-  *  @brief Default destructor for the physics manager.
-  */
+   * @brief Default destructor for the physics manager.
+   */
   ~PhysicsManager() = default;
   
   /***************************************************************************/
@@ -59,19 +68,28 @@ class SH_PHYSICS_EXPORT PhysicsManager : public Module <PhysicsManager>
  public:
 
   /*void
-  setRigidbodies(const Vector<Rigidbody*>& rigidbodies);*/
+  addToRigidbodyList(Rigidbody* pRigidbody);*/
 
   /**
-  *  @brief Update function for the physics manager.
-  */
+   * @brief Update function for the physics manager.
+   */
   void
   onUpdate(Vector<Rigidbody*>& rigidbodies);
 
   /**
+   * @brief Advances linear motion with semi-implicit Euler.
+   * @param rigidbodies Bodies to integrate. Include every endpoint once.
+   * @param springs Active springs. Include each spring once.
+   * @param deltaTime Fixed time step in seconds.
+   */
+  void
+  stepLinear(const Vector<Rigidbody*>& rigidbodies,
+             const Vector<SpringObject*>& springs,
+             float deltaTime);
+
+  /**
   *  @brief Sweep and Prune algorithm for broad-phase collision detection.
-  * 
   *  @param rigidbodies Vector of pointers to rigidbodies to check for collisions.
-  * 
   *  @return Vector of pairs of rigidbodies that are potentially colliding.
   */
   Vector<Pair<Rigidbody*, Rigidbody*>>
@@ -210,7 +228,7 @@ class SH_PHYSICS_EXPORT PhysicsManager : public Module <PhysicsManager>
                            const Vector3* nextAngularAccel = nullptr);
 
  private:
-  //Vector<Rigidbody*> m_rigidbodies; ///< List of all rigidbodies in the physics manager.
+  //Vector<Rigidbody*> m_rigidbodies;
 };
 
 /**

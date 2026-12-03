@@ -176,6 +176,17 @@ SceneGraph::getGameObjectList()
   return m_gameObjects;
 }
 
+SPtr<GameObject>
+SceneGraph::getGameObjectByName(const String& name)
+{
+  for (auto& gameObject : m_gameObjects) {
+    if (gameObject->m_name == name) {
+      return gameObject;
+    }
+  }
+  return nullptr;
+}
+
 const Vector<SPtr<StaticMeshComponent>>
 SceneGraph::getStaticMeshComponentInScene() const
 {

@@ -20,13 +20,11 @@
 #include "shPrerequisitesPhysics.h"
 #include "shVector3.h"
 #include "shMatrix3.h"
-//#include "shGameObject.h"
 #include "shQuaternion.h"
 #include "shOBBox.h"
 #include "shCollider.h"
 
 namespace shEngineSDK {
-//class GameObject;
 
 /**
 *  @brief Integration type.
@@ -73,6 +71,18 @@ public:
 
   void
   applyPositinalImpulse(const Vector3& impulse, const Vector3& point);
+
+  /**
+   *  @brief Accumulates a world-space force at the center for one step.
+   */
+  void
+  addForce(const Vector3& force);
+
+  /**
+   *  @brief Returns the accumulated force and clears it.
+   */
+  Vector3
+  consumeForce();
 
   /***************************************************************************/
   /*
@@ -138,7 +148,7 @@ public:
   */
   float m_friction = 0.5f;
 
-  float m_dragCoefficent = 1.0f;
+  float m_dragCoefficient = 1.0f;
 
   Matrix3 m_invAngularInertia = Matrix3::IDENTITY;
 
@@ -147,5 +157,11 @@ public:
   Quaternion m_rotation = Quaternion::IDENTITY;
 
   COLLIDER_TYPE::E m_colliderType = COLLIDER_TYPE::kNone;
+
+ private:
+  /**
+   * @brief Total world-space force for the next linear step. 
+   */
+   Vector3 m_force = Vector3::ZERO;
 };
 }

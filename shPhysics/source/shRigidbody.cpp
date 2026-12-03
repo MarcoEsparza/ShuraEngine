@@ -63,4 +63,20 @@ Rigidbody::applyPositinalImpulse(const Vector3& impulse, const Vector3& point)
   m_position += impulse * m_invMass;
   m_rotation += m_rotation.fromBivector(getInvInertiaWorld() * worldPoint.cross(impulse));
 }
+
+void
+Rigidbody::addForce(const Vector3& force)
+{
+  if (m_invMass > 0.0f) {
+    m_force += force;
+  }
+}
+
+Vector3
+Rigidbody::consumeForce()
+{
+  const Vector3 currentForce = m_force;
+  m_force = Vector3::ZERO; // Reset the force after consuming
+  return currentForce;
+}
 }

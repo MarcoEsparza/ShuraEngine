@@ -26,6 +26,10 @@
 #include <shPass.h>
 #include "shGUI.h"
 
+// TODO: Remove this include when the physics test is done.
+#include <shSpringObject.h>
+#include <shIKChain.h>
+
 namespace shEngineSDK {
 /*****************************************************************************/
 /*
@@ -33,21 +37,9 @@ namespace shEngineSDK {
 */
 /*****************************************************************************/
 
-class RenderTargetView;
-class InputLayout;
-class SamplerState;
-class RasterizerState;
-class BlendState;
-class DepthStencilState;
-class VertexBuffer;
-class IndexBuffer;
-class ConstantBuffer;
-class SceneGraph;
-class PBRMaterial;
 class GameObject;
-class Texture2D;
 class Sound;
-class Material;
+class SpringObject;
 
 /**
 *  @brief App for render testing.
@@ -205,6 +197,15 @@ class RendererApp : public BaseApp
   void
   registerCodecs();
 
+  void
+  springPhysicsTest();
+
+  void
+  inintIKPhysicsTest();
+
+  void
+  updateIKPhysiscsTest();
+
   /***************************************************************************/
   /*
   *  Variables
@@ -350,5 +351,10 @@ class RendererApp : public BaseApp
   Vector<uint32> m_loadedModIds;
 
   //Vector<SPtr<GameObject>> m_tempGameObjects;
+
+  // Temporal member for testing physics
+  UPtr<SpringObject> m_pSpringObj;
+
+  UPtr<IKChain> m_pIKChain;
 };
 }
